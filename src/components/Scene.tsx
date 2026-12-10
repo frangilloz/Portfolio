@@ -17,6 +17,9 @@ const INTRO_SECONDS = 3.4
 const FAR_DISTANCE = 7.5
 const OVERVIEW_EXTRA = 4.5
 const OVERVIEW_TARGET = new THREE.Vector3(0.4, 1.1, 0.3)
+const MOBILE_FIT_WIDTH = 7.4
+const MOBILE_FIT_HEIGHT = 4.8
+const MOBILE_TARGET = new THREE.Vector3(0, 1.3, 0.6)
 
 /* ---------- Geometría de la tapa (bisagra + inclinación) ---------- */
 const LID_POSITION = new THREE.Vector3(0, 0.58, -0.1)
@@ -79,12 +82,28 @@ function computeMatrix3d(
 }
 
 /* ---------- Cámara: se acerca a la pantalla al arrancar ---------- */
-function CameraRig({ overview }: { overview: boolean }) {
+const ENTER_SECONDS = 1.2
+
+function CameraRig({
+  overview,
+  mobile = false,
+  entering = false,
+  onEntered,
+}: {
+  overview: boolean
+  mobile?: boolean
+  entering?: boolean
+  onEntered?: () => void
+}) {
   const progress = useRef(0)
+  const enter = useRef(0)
+  const entered = useRef(false)
   const view = useRef(0)
   const mouse = useRef({ x: 0, y: 0 })
   const smooth = useRef({ x: 0, y: 0 })
   const target = useMemo(() => new THREE.Vector3(), [])
+  const posFit = useMemo(() => new THREE.Vector3(), [])
+  const posNear = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => {
     const onMove = (ev: MouseEvent) => {
@@ -101,15 +120,50 @@ function CameraRig({ overview }: { overview: boolean }) {
     progress.current = Math.min(1, progress.current + delta / INTRO_SECONDS)
     const e = easeInOutCubic(progress.current)
 
+    const { width, height } = state.size
+    const aspect = width / height
+    const fovTan = Math.tan(
+      ((state.camera as THREE.PerspectiveCamera).fov * Math.PI) / 360,
+    )
+
+    const nearByHeight = SCREEN_UNITS_H / (0.85 * 2 * fovTan)
+    const nearByWidth = SCREEN_UNITS_W / (0.9 * 2 * fovTan * aspect)
+    const near = Math.max(nearByHeight, nearByWidth)
+
+    // Móvil: vista general donde cabe toda la escena; al pulsar "Abrir
+    // escritorio" la cámara se acerca a la pantalla y avisamos al terminar
+    if (mobile) {
+      const fitByWidth = MOBILE_FIT_WIDTH / 2 / (fovTan * aspect)
+      const fitByHeight = MOBILE_FIT_HEIGHT / 2 / fovTan
+      const fit = Math.max(fitByWidth, fitByHeight)
+      const distance = fit * (1 + 0.3 * (1 - e))
+
+      posFit.set(
+        MOBILE_TARGET.x + 1.2 * (1 - e),
+        MOBILE_TARGET.y + 1.3 + 0.8 * (1 - e),
+        MOBILE_TARGET.z + distance,
+      )
+
+      if (entering) {
+        enter.current = Math.min(1, enter.current + delta / ENTER_SECONDS)
+      }
+      const z = easeInOutCubic(enter.current)
+
+      posNear.copy(SCREEN_CENTER).addScaledVector(SCREEN_NORMAL, near)
+      state.camera.position.copy(posFit).lerp(posNear, z)
+      target.copy(MOBILE_TARGET).lerp(SCREEN_CENTER, z)
+      state.camera.lookAt(target)
+
+      if (entering && enter.current >= 1 && !entered.current) {
+        entered.current = true
+        onEntered?.()
+      }
+      return
+    }
+
     view.current = THREE.MathUtils.damp(view.current, overview ? 1 : 0, 2.5, delta)
     smooth.current.x = THREE.MathUtils.damp(smooth.current.x, mouse.current.x, 3, delta)
     smooth.current.y = THREE.MathUtils.damp(smooth.current.y, mouse.current.y, 3, delta)
-
-    const { width, height } = state.size
-    const aspect = width / height
-    const nearByHeight = SCREEN_UNITS_H / (0.85 * 2 * FOV_TAN)
-    const nearByWidth = SCREEN_UNITS_W / (0.9 * 2 * FOV_TAN * aspect)
-    const near = Math.max(nearByHeight, nearByWidth)
 
     const distance =
       near + (FAR_DISTANCE - near) * (1 - e) + view.current * OVERVIEW_EXTRA
@@ -293,18 +347,26 @@ function Desk() {
 }
 
 /* ---------- Escena ---------- */
-export default function Scene({ onQuickView }: { onQuickView: () => void }) {  
+type SceneProps = {
+  onQuickView?: () => void
+  mobile?: boolean
+  onEnter?: () => void
+}
+
+export default function Scene({ onQuickView, mobile = false, onEnter }: SceneProps) {
   const layerRef = useRef<HTMLDivElement>(null)
   const [overview, setOverview] = useState(false)
+  const [entering, setEntering] = useState(false)
 
   return (
     <div className="stage">
       <Canvas
-        camera={{ position: [1.2, 2.3, 7], fov: 45, near: 0.1, far: 60 }}
-        dpr={[1, 2]}
+        key={mobile ? 'mobile' : 'desktop'}
+        camera={{ position: [1.2, 2.3, 7], fov: mobile ? 60 : 45, near: 0.1, far: 80 }}
+        dpr={mobile ? [1, 1.5] : [1, 2]}
       >
         <color attach="background" args={['#05070d']} />
-        <fog attach="fog" args={['#05070d', 9, 24]} />
+        <fog attach="fog" args={mobile ? ['#05070d', 25, 70] : ['#05070d', 9, 24]} />
 
         <ambientLight intensity={0.4} />
         <pointLight position={[-3, 3, 3]} color="#4f8cff" intensity={25} />
@@ -319,7 +381,12 @@ export default function Scene({ onQuickView }: { onQuickView: () => void }) {
         <Desk />
         <DeskProps />
         <Laptop />
-        <CameraRig overview={overview} />
+        <CameraRig
+          overview={overview}
+          mobile={mobile}
+          entering={entering}
+          onEntered={onEnter}
+        />
         <ScreenSync layerRef={layerRef} />
       </Canvas>
 
@@ -331,17 +398,31 @@ export default function Scene({ onQuickView }: { onQuickView: () => void }) {
         <Desktop />
       </div>
 
-            <div className="view-actions">
-        <button
-          type="button"
-          className="view-btn"
-          onClick={() => setOverview((value) => !value)}
-        >
-          {overview ? 'Acercar a la pantalla' : 'Ver la habitación'}
-        </button>
-        <button type="button" className="view-btn" onClick={onQuickView}>
-          Versión Clásica
-        </button>
+      <div className={mobile ? 'view-actions view-actions-mobile' : 'view-actions'}>
+        {mobile ? (
+          <button
+            type="button"
+            className="view-btn"
+            disabled={entering}
+            style={{ opacity: entering ? 0 : 1, transition: 'opacity 0.3s' }}
+            onClick={() => setEntering(true)}
+          >
+            Abrir escritorio
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="view-btn"
+              onClick={() => setOverview((value) => !value)}
+            >
+              {overview ? 'Abrir escritorio' : 'Ver habitación'}
+            </button>
+            <button type="button" className="view-btn" onClick={onQuickView}>
+              Versión Clásica
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

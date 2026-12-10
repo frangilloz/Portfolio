@@ -174,7 +174,7 @@ export default function ClassicView({ onBack }: ClassicViewProps) {
                 Descargar CV
               </a>
               <button type="button" className="c-btn" onClick={onBack}>
-                Ver en 3D
+                Ver habitación
               </button>
             </div>
           </div>

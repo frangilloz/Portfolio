@@ -19,15 +19,23 @@ function useMediaQuery(query: string) {
 function App() {
   const small = useMediaQuery('(max-width: 820px)')
   const [classic, setClassic] = useState(false)
+  // Si el usuario prefiere menos movimiento, empezamos en el escritorio plano
+  const [flat, setFlat] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
 
   if (classic) {
     return <ClassicView onBack={() => setClassic(false)} />
   }
 
   if (small) {
+    if (!flat) {
+      return <Scene mobile onEnter={() => setFlat(true)} />
+    }
+
     return (
       <div className="flat-view">
-        <Desktop />
+        <Desktop onView3D={() => setFlat(false)} />
       </div>
     )
   }

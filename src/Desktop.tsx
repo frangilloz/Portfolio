@@ -47,12 +47,17 @@ function renderApp(id: AppId) {
   }
 }
 
-function Desktop() {
+let hasBooted = false
+
+function Desktop({ onView3D }: { onView3D?: () => void }) {
   const [openIds, setOpenIds] = useState<AppId[]>([])
-  const [booting, setBooting] = useState(true)
+  const [booting, setBooting] = useState(!hasBooted)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const finishBoot = useCallback(() => setBooting(false), [])
+    const finishBoot = useCallback(() => {
+    hasBooted = true
+    setBooting(false)
+  }, [])
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   const openOrFocus = (id: AppId) => {
@@ -78,6 +83,11 @@ function Desktop() {
       <div className="desktop">
       <Wallpaper />
       {booting && <BootScreen onDone={finishBoot} />}
+      {onView3D && openIds.length === 0 && !booting && (
+        <button type="button" className="view-btn flat-switch" onClick={onView3D}>
+          Ver habitación
+        </button>
+      )}
 
       <div className="icons">
         {apps.map((app) => (
