@@ -489,7 +489,7 @@ export default function Scene({ onQuickView, mobile = false, onEnter }: ScenePro
             style={{ opacity: entering ? 0 : 1, transition: 'opacity 0.3s' }}
             onClick={() => setEntering(true)}
           >
-            Abrir escritorio
+            Abrir movil
           </button>
         ) : (
           <>
