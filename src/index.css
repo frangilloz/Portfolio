@@ -1058,9 +1058,9 @@ body {
 .flat-view .window,
 .phone-ui .window {
   left: 0 !important;
-  top: 0 !important;
+  top: 54px !important;
   width: 100% !important;
-  height: calc(100% - 48px) !important;
+  height: calc(100% - 54px) !important;
   max-width: none !important;
   border-radius: 0;
 }
@@ -2050,4 +2050,243 @@ body {
     border-left: 1px solid var(--border);
     border-right: 1px solid var(--border);
   }
+}
+
+
+/* ---------- Pantalla de inicio estilo iPhone ---------- */
+.ios-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  padding: 6px 34px 0 38px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.ios-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ios-signal {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.ios-signal i {
+  display: block;
+  width: 3px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.ios-signal i:nth-child(1) { height: 4px; }
+.ios-signal i:nth-child(2) { height: 6px; }
+.ios-signal i:nth-child(3) { height: 9px; }
+.ios-signal i:nth-child(4) { height: 12px; }
+
+.ios-battery {
+  position: relative;
+  width: 25px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 4px;
+}
+
+.ios-battery::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: -3px;
+  width: 2px;
+  height: 4px;
+  border-radius: 0 2px 2px 0;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.ios-battery i {
+  position: absolute;
+  inset: 1px;
+  right: 4px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.ios-island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  z-index: 61;
+  width: 118px;
+  height: 34px;
+  border-radius: 20px;
+  background: #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.ios-indicator {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 61;
+  width: 134px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.ios-home {
+  position: absolute;
+  inset: 0;
+  padding: 72px 20px 0;
+  color: #fff;
+}
+
+.ios-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+}
+
+.ios-widget-date {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.ios-widget-date::first-letter {
+  text-transform: uppercase;
+}
+
+.ios-widget strong {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ios-widget-role {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.ios-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px 8px;
+  margin-top: 30px;
+}
+
+.ios-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ios-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 15px;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.ios-letters {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ios-label {
+  font-size: 12px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.ios-app:active .ios-icon {
+  transform: scale(0.93);
+}
+
+.ios-3d {
+  position: absolute;
+  left: 50%;
+  bottom: 156px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.ios-dots {
+  position: absolute;
+  bottom: 124px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.ios-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.ios-dots i.on {
+  background: #fff;
+}
+
+.ios-dock {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 26px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  align-items: center;
+  height: 90px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(22px);
+}
+
+.ios-dock .ios-label {
+  display: none;
 }

@@ -10,6 +10,7 @@ import ContactApp from './components/apps/ContactApp'
 import CvApp from './components/apps/CvApp'
 import TerminalApp from './components/apps/TerminalApp'
 import Wallpaper from './components/Wallpaper'
+import PhoneHome, { PhoneStatus } from './components/PhoneHome'
 
 type AppId =
   | 'sobre-mi'
@@ -49,7 +50,7 @@ function renderApp(id: AppId) {
 
 let hasBooted = false
 
-function Desktop({ onView3D }: { onView3D?: () => void }) {
+function Desktop({ onView3D, phone = false }: { onView3D?: () => void; phone?: boolean }) {
   const [openIds, setOpenIds] = useState<AppId[]>([])
   const [booting, setBooting] = useState(!hasBooted)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -83,12 +84,10 @@ function Desktop({ onView3D }: { onView3D?: () => void }) {
       <div className="desktop">
       <Wallpaper />
       {booting && <BootScreen onDone={finishBoot} />}
-      {onView3D && openIds.length === 0 && !booting && (
-        <button type="button" className="view-btn flat-switch" onClick={onView3D}>
-          Ver habitación
-        </button>
-      )}
 
+      {phone ? (
+        <PhoneHome onOpen={(id) => openOrFocus(id as AppId)} onView3D={onView3D} />
+      ) : (
       <div className="icons">
         {apps.map((app) => (
           <button key={app.id} className="icon" onClick={() => openOrFocus(app.id)}>
@@ -97,6 +96,7 @@ function Desktop({ onView3D }: { onView3D?: () => void }) {
           </button>
         ))}
       </div>
+      )}
 
       {openApps.map((app, index) => (
         <Window
@@ -111,9 +111,12 @@ function Desktop({ onView3D }: { onView3D?: () => void }) {
         </Window>
       ))}
 
-      {menuOpen && <StartMenu apps={apps} onSelect={selectFromMenu} onClose={closeMenu} />}
+      {phone && <PhoneStatus />}
 
-      <Taskbar
+      {!phone && menuOpen && <StartMenu apps={apps} onSelect={selectFromMenu} onClose={closeMenu} />}
+
+      {!phone && (
+        <Taskbar
         apps={apps}
         openIds={openIds}
         activeId={activeId}
@@ -121,6 +124,7 @@ function Desktop({ onView3D }: { onView3D?: () => void }) {
         onToggleMenu={() => setMenuOpen((open) => !open)}
         onSelectApp={selectFromMenu}
       />
+      )}
     </div>
   )
 }

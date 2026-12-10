@@ -48,7 +48,7 @@ const OVERVIEW_EXTRA = 4.5
 const OVERVIEW_TARGET = new THREE.Vector3(0.4, 1.1, 0.3)
 
 /* Móvil: encuadre de la vista general */
-const MOBILE_FIT_WIDTH = 2.3
+const MOBILE_FIT_WIDTH = 3.5
 const MOBILE_FIT_HEIGHT = 4.0
 const MOBILE_TARGET = new THREE.Vector3(0, 1.2, 0.5)
 
@@ -460,7 +460,7 @@ export default function Scene({ onQuickView, mobile = false, onEnter }: ScenePro
 
         <Room />
         <Desk />
-        <DeskProps />
+        <DeskProps compact={mobile} />
         {mobile ? <Phone /> : <Laptop />}
         <CameraRig
           device={device}
@@ -477,7 +477,7 @@ export default function Scene({ onQuickView, mobile = false, onEnter }: ScenePro
         className={mobile ? 'screen-layer phone-ui' : 'screen-layer'}
         style={{ width: device.px.w, height: device.px.h }}
       >
-        <Desktop />
+        <Desktop phone={mobile} />
       </div>
 
       <div className={mobile ? 'view-actions view-actions-mobile' : 'view-actions'}>

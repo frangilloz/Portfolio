@@ -38,10 +38,10 @@ function Segment({
 }
 
 /* ---------- Lámpara de escritorio ---------- */
-function Lamp() {
-  const base: Vec3 = [3.6, DESK_TOP + 0.03, -0.3]
-  const elbow: Vec3 = [3.4, 2.2, -0.3]
-  const head: Vec3 = [2.75, 2.0, -0.3]
+function Lamp({ compact }: { compact: boolean }) {
+  const base: Vec3 = compact ? [1.65, DESK_TOP + 0.03, -0.5] : [3.6, DESK_TOP + 0.03, -0.3]
+  const elbow: Vec3 = compact ? [1.6, 2.5, -0.5] : [3.4, 2.2, -0.3]
+  const head: Vec3 = compact ? [1.1, 2.3, -0.5] : [2.75, 2.0, -0.3]
 
   const target = useMemo(() => new THREE.Object3D(), [])
   const shadeQuat = useMemo(() => {
@@ -95,7 +95,7 @@ function Lamp() {
         </mesh>
       </group>
 
-      <primitive object={target} position={[1.6, DESK_TOP, 0.9]} />
+      <primitive object={target} position={compact ? [0.3, DESK_TOP, 0.9] : [1.6, DESK_TOP, 0.9]} />
       <spotLight
         position={[head[0] - 0.05, head[1] - 0.15, head[2]]}
         target={target}
@@ -154,9 +154,9 @@ function Steam({ position }: { position: Vec3 }) {
 }
 
 /* ---------- Taza de café ---------- */
-function Mug() {
+function Mug({ compact }: { compact: boolean }) {
   return (
-    <group position={[-2.6, DESK_TOP, 1.3]}>
+    <group position={compact ? [-0.95, DESK_TOP, 1.45] : [-2.6, DESK_TOP, 1.3]}>
       <mesh position={[0, 0.15, 0]}>
         <cylinderGeometry args={[0.16, 0.14, 0.3, 32]} />
         <meshStandardMaterial color="#e8e2d6" roughness={0.45} />
@@ -195,7 +195,7 @@ function Mouse() {
 }
 
 /* ---------- Planta ---------- */
-function Plant() {
+function Plant({ compact }: { compact: boolean }) {
   const leaves = useMemo(
     () =>
       Array.from({ length: 8 }).map((_, i) => ({
@@ -207,7 +207,7 @@ function Plant() {
   )
 
   return (
-      <group position={[-3.5, DESK_TOP, -0.55]}>
+      <group position={compact ? [-1.15, DESK_TOP, 0.05] : [-3.5, DESK_TOP, -0.55]}>
       <mesh position={[0, 0.15, 0]}>
         <cylinderGeometry args={[0.22, 0.16, 0.3, 24]} />
         <meshStandardMaterial color="#b5654a" roughness={0.8} />
@@ -233,9 +233,12 @@ function Plant() {
 }
 
 /* ---------- Libreta y boli ---------- */
-function Notebook() {
+function Notebook({ compact }: { compact: boolean }) {
   return (
-      <group position={[-2.8, DESK_TOP, 0.5]} rotation={[0, 0.25, 0]}>
+    <group
+      position={compact ? [0.95, DESK_TOP, 1.5] : [-2.8, DESK_TOP, 0.5]}
+      rotation={[0, compact ? -0.3 : 0.25, 0]}
+    >
       <mesh position={[0, 0.006, 0]}>
         <boxGeometry args={[0.85, 0.012, 1.1]} />
         <meshStandardMaterial color="#1f3a5f" roughness={0.7} />
@@ -256,14 +259,14 @@ function Notebook() {
   )
 }
 
-export default function DeskProps() {
+export default function DeskProps({ compact = false }: { compact?: boolean }) {
   return (
     <group>
-      <Lamp />
-      <Mug />
-      <Mouse />
-      <Plant />
-      <Notebook />
+      <Lamp compact={compact} />
+      <Mug compact={compact} />
+      {!compact && <Mouse />}
+      <Plant compact={compact} />
+      <Notebook compact={compact} />
     </group>
   )
 }

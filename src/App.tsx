@@ -35,7 +35,7 @@ function App() {
 
     return (
       <div className="flat-view">
-        <Desktop onView3D={() => setFlat(false)} />
+        <Desktop phone onView3D={() => setFlat(false)} />
       </div>
     )
   }
