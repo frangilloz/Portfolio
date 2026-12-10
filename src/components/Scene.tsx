@@ -12,7 +12,6 @@ const SCREEN_HEIGHT = 720
 const SCREEN_UNITS_W = 3.2
 const SCREEN_UNITS_H = 1.8
 
-const FOV_TAN = Math.tan((45 * Math.PI) / 180 / 2)
 const INTRO_SECONDS = 3.4
 const FAR_DISTANCE = 7.5
 const OVERVIEW_EXTRA = 4.5
