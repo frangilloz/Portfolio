@@ -2,29 +2,59 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RoundedBox } from '@react-three/drei'
 import Desktop from '../Desktop'
 import Room from './Room'
 import DeskProps from './DeskProps'
 
-/* ---------- Medidas de la pantalla (DOM) ---------- */
-const SCREEN_WIDTH = 1280
-const SCREEN_HEIGHT = 720
-const SCREEN_UNITS_W = 3.2
-const SCREEN_UNITS_H = 1.8
+/* ---------- Dispositivos: portátil (horizontal) y móvil (vertical) ---------- */
+type Device = {
+  corners: THREE.Vector3[] // arriba-izq, arriba-der, abajo-der, abajo-izq
+  center: THREE.Vector3
+  normal: THREE.Vector3
+  px: { w: number; h: number } // tamaño del escritorio HTML
+  units: { w: number; h: number } // tamaño de la pantalla en el mundo 3D
+}
+
+function makeDevice(
+  matrix: THREE.Matrix4,
+  localY: number,
+  localZ: number,
+  units: { w: number; h: number },
+  px: { w: number; h: number },
+): Device {
+  const point = (x: number, y: number) =>
+    new THREE.Vector3(x, y, localZ).applyMatrix4(matrix)
+  const hw = units.w / 2
+  const hh = units.h / 2
+
+  return {
+    corners: [
+      point(-hw, localY + hh),
+      point(hw, localY + hh),
+      point(hw, localY - hh),
+      point(-hw, localY - hh),
+    ],
+    center: point(0, localY),
+    normal: new THREE.Vector3(0, 0, 1).transformDirection(matrix),
+    px,
+    units,
+  }
+}
 
 const INTRO_SECONDS = 3.4
 const FAR_DISTANCE = 7.5
 const OVERVIEW_EXTRA = 4.5
 const OVERVIEW_TARGET = new THREE.Vector3(0.4, 1.1, 0.3)
-const MOBILE_FIT_WIDTH = 7.4
-const MOBILE_FIT_HEIGHT = 4.8
-const MOBILE_TARGET = new THREE.Vector3(0, 1.3, 0.6)
 
-/* ---------- Geometría de la tapa (bisagra + inclinación) ---------- */
+/* Móvil: encuadre de la vista general */
+const MOBILE_FIT_WIDTH = 2.3
+const MOBILE_FIT_HEIGHT = 4.0
+const MOBILE_TARGET = new THREE.Vector3(0, 1.2, 0.5)
+
+/* ---------- Portátil (tapa con bisagra + inclinación) ---------- */
 const LID_POSITION = new THREE.Vector3(0, 0.58, -0.1)
 const LID_TILT = -0.2 // negativo = la tapa se inclina hacia atrás
-const SCREEN_LOCAL_Y = 1.08
-const SCREEN_LOCAL_Z = 0.046
 
 const lidMatrix = new THREE.Matrix4().compose(
   LID_POSITION,
@@ -32,21 +62,31 @@ const lidMatrix = new THREE.Matrix4().compose(
   new THREE.Vector3(1, 1, 1),
 )
 
-const lidPoint = (x: number, y: number) =>
-  new THREE.Vector3(x, y, SCREEN_LOCAL_Z).applyMatrix4(lidMatrix)
+const LAPTOP = makeDevice(
+  lidMatrix,
+  1.08,
+  0.046,
+  { w: 3.2, h: 1.8 },
+  { w: 1280, h: 720 },
+)
 
-const halfW = SCREEN_UNITS_W / 2
-const halfH = SCREEN_UNITS_H / 2
+/* ---------- Móvil (de pie sobre un soporte) ---------- */
+const PHONE_POSITION = new THREE.Vector3(0, 0.5, 0.5)
+const PHONE_TILT = -0.2
 
-// Orden: arriba-izq, arriba-der, abajo-der, abajo-izq
-const screenCorners = [
-  lidPoint(-halfW, SCREEN_LOCAL_Y + halfH),
-  lidPoint(halfW, SCREEN_LOCAL_Y + halfH),
-  lidPoint(halfW, SCREEN_LOCAL_Y - halfH),
-  lidPoint(-halfW, SCREEN_LOCAL_Y - halfH),
-]
-const SCREEN_CENTER = lidPoint(0, SCREEN_LOCAL_Y)
-const SCREEN_NORMAL = new THREE.Vector3(0, 0, 1).transformDirection(lidMatrix)
+const phoneMatrix = new THREE.Matrix4().compose(
+  PHONE_POSITION,
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(PHONE_TILT, 0, 0)),
+  new THREE.Vector3(1, 1, 1),
+)
+
+const PHONE = makeDevice(
+  phoneMatrix,
+  1.1,
+  0.0415,
+  { w: 0.94, h: 2.034 },
+  { w: 390, h: 844 },
+)
 
 /* ---------- Utilidades ---------- */
 const easeInOutCubic = (t: number) =>
@@ -84,11 +124,13 @@ function computeMatrix3d(
 const ENTER_SECONDS = 1.2
 
 function CameraRig({
+  device,
   overview,
   mobile = false,
   entering = false,
   onEntered,
 }: {
+  device: Device
   overview: boolean
   mobile?: boolean
   entering?: boolean
@@ -125,8 +167,8 @@ function CameraRig({
       ((state.camera as THREE.PerspectiveCamera).fov * Math.PI) / 360,
     )
 
-    const nearByHeight = SCREEN_UNITS_H / (0.85 * 2 * fovTan)
-    const nearByWidth = SCREEN_UNITS_W / (0.9 * 2 * fovTan * aspect)
+    const nearByHeight = device.units.h / (0.85 * 2 * fovTan)
+    const nearByWidth = device.units.w / (0.9 * 2 * fovTan * aspect)
     const near = Math.max(nearByHeight, nearByWidth)
 
     // Móvil: vista general donde cabe toda la escena; al pulsar "Abrir
@@ -139,7 +181,7 @@ function CameraRig({
 
       posFit.set(
         MOBILE_TARGET.x + 1.2 * (1 - e),
-        MOBILE_TARGET.y + 1.3 + 0.8 * (1 - e),
+        MOBILE_TARGET.y + 0.9 + 0.8 * (1 - e),
         MOBILE_TARGET.z + distance,
       )
 
@@ -148,9 +190,9 @@ function CameraRig({
       }
       const z = easeInOutCubic(enter.current)
 
-      posNear.copy(SCREEN_CENTER).addScaledVector(SCREEN_NORMAL, near)
+      posNear.copy(device.center).addScaledVector(device.normal, near)
       state.camera.position.copy(posFit).lerp(posNear, z)
-      target.copy(MOBILE_TARGET).lerp(SCREEN_CENTER, z)
+      target.copy(MOBILE_TARGET).lerp(device.center, z)
       state.camera.lookAt(target)
 
       if (entering && enter.current >= 1 && !entered.current) {
@@ -168,20 +210,20 @@ function CameraRig({
       near + (FAR_DISTANCE - near) * (1 - e) + view.current * OVERVIEW_EXTRA
 
     state.camera.position.set(
-      SCREEN_CENTER.x +
-        SCREEN_NORMAL.x * distance +
+      device.center.x +
+        device.normal.x * distance +
         1.2 * (1 - e) +
         view.current * 0.8 +
         smooth.current.x * 0.9 * e * view.current,
-      SCREEN_CENTER.y +
-        SCREEN_NORMAL.y * distance +
+      device.center.y +
+        device.normal.y * distance +
         0.55 * (1 - e) +
         view.current * 1.2 -
         smooth.current.y * 0.35 * e * view.current,
-      SCREEN_CENTER.z + SCREEN_NORMAL.z * distance,
+      device.center.z + device.normal.z * distance,
     )
 
-    target.copy(SCREEN_CENTER).lerp(OVERVIEW_TARGET, view.current)
+    target.copy(device.center).lerp(OVERVIEW_TARGET, view.current)
     state.camera.lookAt(target)
   })
 
@@ -189,7 +231,13 @@ function CameraRig({
 }
 
 /* ---------- Sincroniza el escritorio HTML con la pantalla 3D ---------- */
-function ScreenSync({ layerRef }: { layerRef: RefObject<HTMLDivElement | null> }) {
+function ScreenSync({
+  layerRef,
+  device,
+}: {
+  layerRef: RefObject<HTMLDivElement | null>
+  device: Device
+}) {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
 
@@ -200,7 +248,7 @@ function ScreenSync({ layerRef }: { layerRef: RefObject<HTMLDivElement | null> }
     camera.updateMatrixWorld()
 
     let visible = true
-    const pts = screenCorners.map((corner) => {
+    const pts = device.corners.map((corner) => {
       vec.copy(corner).project(camera)
       if (vec.z > 1) visible = false
       return {
@@ -209,7 +257,7 @@ function ScreenSync({ layerRef }: { layerRef: RefObject<HTMLDivElement | null> }
       }
     })
 
-    const matrix = visible ? computeMatrix3d(pts, SCREEN_WIDTH, SCREEN_HEIGHT) : null
+    const matrix = visible ? computeMatrix3d(pts, device.px.w, device.px.h) : null
     if (!matrix) {
       layer.style.visibility = 'hidden'
       return
@@ -323,6 +371,39 @@ function Laptop() {
   )
 }
 
+/* ---------- Móvil sobre un soporte ---------- */
+function Phone() {
+  return (
+    <group>
+      {/* soporte */}
+      <mesh position={[0, 0.49, 0.6]}>
+        <boxGeometry args={[1.15, 0.06, 0.75]} />
+        <meshStandardMaterial color="#1d2230" metalness={0.8} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 0.56, 0.62]}>
+        <boxGeometry args={[1.15, 0.08, 0.05]} />
+        <meshStandardMaterial color="#1d2230" metalness={0.8} roughness={0.35} />
+      </mesh>
+
+      <group position={PHONE_POSITION} rotation={[PHONE_TILT, 0, 0]}>
+        {/* cuerpo */}
+        <RoundedBox args={[1.02, 2.12, 0.08]} radius={0.08} smoothness={4} position={[0, 1.1, 0]}>
+          <meshStandardMaterial color="#2a2f3a" metalness={0.8} roughness={0.35} />
+        </RoundedBox>
+
+        {/* marco negro de la pantalla */}
+        <mesh position={[0, 1.1, 0.041]}>
+          <planeGeometry args={[0.98, 2.08]} />
+          <meshBasicMaterial color="#050608" />
+        </mesh>
+
+        {/* luz de la pantalla sobre la mesa */}
+        <pointLight position={[0, 0.9, 0.9]} color="#4f8cff" intensity={3} distance={3} />
+      </group>
+    </group>
+  )
+}
+
 function Desk() {
   return (
     <group>
@@ -356,12 +437,13 @@ export default function Scene({ onQuickView, mobile = false, onEnter }: ScenePro
   const layerRef = useRef<HTMLDivElement>(null)
   const [overview, setOverview] = useState(false)
   const [entering, setEntering] = useState(false)
+  const device = mobile ? PHONE : LAPTOP
 
   return (
     <div className="stage">
       <Canvas
         key={mobile ? 'mobile' : 'desktop'}
-        camera={{ position: [1.2, 2.3, 7], fov: mobile ? 60 : 45, near: 0.1, far: 80 }}
+        camera={{ position: [1.2, 2.3, 7], fov: mobile ? 50 : 45, near: 0.1, far: 80 }}
         dpr={mobile ? [1, 1.5] : [1, 2]}
       >
         <color attach="background" args={['#05070d']} />
@@ -379,20 +461,21 @@ export default function Scene({ onQuickView, mobile = false, onEnter }: ScenePro
         <Room />
         <Desk />
         <DeskProps />
-        <Laptop />
+        {mobile ? <Phone /> : <Laptop />}
         <CameraRig
+          device={device}
           overview={overview}
           mobile={mobile}
           entering={entering}
           onEntered={onEnter}
         />
-        <ScreenSync layerRef={layerRef} />
+        <ScreenSync layerRef={layerRef} device={device} />
       </Canvas>
 
       <div
         ref={layerRef}
-        className="screen-layer"
-        style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT }}
+        className={mobile ? 'screen-layer phone-ui' : 'screen-layer'}
+        style={{ width: device.px.w, height: device.px.h }}
       >
         <Desktop />
       </div>

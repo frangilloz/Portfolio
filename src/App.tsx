@@ -17,7 +17,7 @@ function useMediaQuery(query: string) {
 }
 
 function App() {
-  const small = useMediaQuery('(max-width: 820px)')
+  const small = useMediaQuery('(orientation: portrait) and (max-width: 1100px)')
   const [classic, setClassic] = useState(false)
   // Si el usuario prefiere menos movimiento, empezamos en el escritorio plano
   const [flat, setFlat] = useState(
