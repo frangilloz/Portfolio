@@ -42,7 +42,8 @@ function AboutApp() {
       </div>
 
       <ul className="about-facts">
-        <li>Español y valenciano: nativo</li>
+        <li>Español: nativo</li>
+        <li>Inglés: intermedio</li>
         <li>Disponibilidad horaria y para viajar</li>
         <li>Carné de conducir y vehículo propio</li>
       </ul>

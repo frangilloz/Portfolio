@@ -29,7 +29,7 @@ const outputs: Record<string, string[]> = {
     'Francisco Gil: este portfolio, un sistema operativo en el navegador (React + TypeScript)',
   ],
   experiencia: [
-    'REDI · Técnico de Programación (mar 2026 - sep 2026)',
+    'Operadora Ibérica de Redes · Técnico de Programación (mar 2026 - sep 2026)',
     'Ranktop · Prácticas de SEO (mar 2025 - jun 2025)'
   ],
   contacto: [

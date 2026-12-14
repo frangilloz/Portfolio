@@ -21,7 +21,7 @@ const jobs = [
   {
     period: 'Mar 2026 — Sep 2026',
     role: 'Técnico de programación',
-    place: 'REDI',
+    place: 'Operadora Ibérica de Redes',
     text: 'Desarrollo y mantenimiento de herramientas internas, análisis de datos y administración de plataformas.',
   },
   {
@@ -186,7 +186,8 @@ export default function ClassicView({ onBack }: ClassicViewProps) {
               Soy Francisco, técnico de programación. Me formé en desarrollo web y multiplataforma, y lo que más me motiva es crear cosas que se noten, por eso este portfolio no es un PDF más. Busco un equipo en el que aprender, aportar y seguir creciendo como desarrollador.
             </p>
             <ul className="c-facts">
-              <li>Español y valenciano nativo</li>
+              <li>Español: nativo</li>
+              <li>Inglés: intermedio</li>
               <li>Disponibilidad horaria y para viajar</li>
               <li>Carné y vehículo propio</li>
             </ul>
